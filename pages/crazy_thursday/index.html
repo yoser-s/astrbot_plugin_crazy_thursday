@@ -7,230 +7,548 @@
 <script src="/api/plugin/page/bridge-sdk.js"></script>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --line: #e3e5ea;
-    --text: #1f2329;
-    --sub: #6b7280;
-    --brand: #d92b2b;
-    --brand-soft: #fdecec;
-    --radius: 12px;
+    --paper: #f5f1e7;
+    --paper-deep: #ece5d4;
+    --card: #fffdf8;
+    --card-soft: #faf7ef;
+    --ink: #1e1b16;
+    --ink-2: #3b372f;
+    --muted: #8b8475;
+    --line: #e3dcca;
+    --line-strong: #d5ccb6;
+    --terra: #d97757;
+    --terra-deep: #c05f3f;
+    --terra-soft: #f8e8df;
+    --olive: #667253;
+    --olive-soft: #edf0e4;
+    --indigo: #565a9c;
+    --indigo-soft: #ececf7;
+    --warn: #a8642b;
+    --warn-soft: #fbf0e1;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(60, 50, 30, .04), 0 14px 36px rgba(60, 50, 30, .07);
+    --serif: Georgia, "Times New Roman", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   }
   * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
   body {
-    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-      "Microsoft YaHei", sans-serif;
-    font-size: 14px; line-height: 1.6;
+    background:
+      radial-gradient(1100px 520px at 88% -12%, rgba(217, 119, 87, .16) 0%, transparent 62%),
+      radial-gradient(900px 480px at -8% 18%, rgba(102, 114, 83, .12) 0%, transparent 58%),
+      radial-gradient(760px 420px at 50% 110%, rgba(217, 119, 87, .1) 0%, transparent 60%),
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px; line-height: 1.65; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
-  .page { max-width: 980px; margin: 0 auto; }
-  header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
-  header h1 { font-size: 20px; margin: 0; }
-  header .sub { color: var(--sub); font-size: 12px; }
-
-  .banner {
-    padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;
-    background: var(--brand-soft); color: var(--brand); border: 1px solid #f8d4d4;
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
   }
-  .banner.ok { background: #effaf3; color: #16794a; border-color: #cfead9; }
   .hidden { display: none !important; }
 
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .app {
+    position: relative; z-index: 1;
+    display: flex; align-items: flex-start; gap: 24px;
+    max-width: 1200px; margin: 0 auto; padding: 26px 22px 52px;
+  }
+
+  /* ---------------- Sidebar ---------------- */
+  .sidebar {
+    flex: 0 0 228px; width: 228px; padding: 20px 13px 16px;
+    background: rgba(255, 253, 248, .82); backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 220, 205, .95); border-radius: 24px;
+    box-shadow: var(--shadow); position: sticky; top: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 18px; }
+  .brand-logo {
+    width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #e38763, #c65d3d);
+    color: #fff8ee; font-family: var(--serif); font-size: 22px; font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px rgba(192, 95, 63, .28);
+  }
+  .brand-name { font-family: var(--serif); font-size: 18px; font-weight: 700; letter-spacing: .4px; }
+  .brand-sub { font-size: 9px; color: var(--muted); letter-spacing: 1.8px; text-transform: uppercase; margin-top: 1px; }
+  .nav-group-label {
+    padding: 0 10px 8px; font-size: 10px; letter-spacing: 1.6px;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .nav { display: flex; flex-direction: column; gap: 5px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+    padding: 10px 12px; border-radius: 13px; border: 1px solid transparent;
+    background: transparent; color: var(--ink-2); font-size: 14px; cursor: pointer;
+    font-family: inherit; transition: all .18s ease;
+  }
+  .nav-item:hover { background: rgba(227, 220, 202, .38); }
+  .nav-item .nav-idx {
+    font-family: var(--serif); font-size: 11px; letter-spacing: .6px;
+    color: var(--muted); width: 20px; flex: 0 0 20px;
+  }
+  .nav-item.active {
+    background: linear-gradient(140deg, #2a261f, #3d372c); color: #fdf8ed;
+    border-color: rgba(255, 255, 255, .08);
+    box-shadow: 0 10px 22px rgba(30, 27, 22, .22);
+  }
+  .nav-item.active .nav-idx { color: #d9a88d; }
+  .side-foot {
+    margin-top: 26px; padding: 14px 12px 4px; border-top: 1px dashed var(--line-strong);
+  }
+  .foot-kicker { display: block; font-size: 9px; letter-spacing: 1.6px; color: var(--muted); text-transform: uppercase; }
+  .side-foot b {
+    display: block; font-family: var(--serif); font-size: 13px; font-weight: 700;
+    color: var(--ink); margin: 4px 0 2px; line-height: 1.45;
+  }
+  .foot-note { font-size: 11px; color: var(--muted); }
+
+  /* ---------------- Main ---------------- */
+  .main { flex: 1; min-width: 0; }
+  .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 4px 2px 18px; }
+  .topbar h1 {
+    margin: 0; font-family: var(--serif); font-size: 30px; font-weight: 700;
+    letter-spacing: .5px; line-height: 1.2;
+  }
+  .page-sub { margin: 5px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .2px; }
+  .conn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+    background: rgba(255, 253, 248, .85); border: 1px solid var(--line); border-radius: 999px;
+    font-size: 11px; color: var(--muted); white-space: nowrap; letter-spacing: .3px;
+  }
+  .conn .dot { width: 7px; height: 7px; border-radius: 50%; background: #c3bbab; }
+  .conn.ok { color: var(--olive); border-color: #cfd8c2; background: var(--olive-soft); }
+  .conn.ok .dot { background: #7b8f5f; box-shadow: 0 0 0 3px rgba(123, 143, 95, .18); }
+  .conn.err { color: var(--terra-deep); border-color: #eed0c1; background: var(--terra-soft); }
+  .conn.err .dot { background: var(--terra); }
+
+  .banner {
+    padding: 11px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 10px;
+    background: var(--terra-soft); color: var(--terra-deep); border: 1px solid #eed0c1;
+  }
+  .banner.ok { background: var(--olive-soft); color: var(--olive); border-color: #cfd8c2; }
+  .statusbar { font-size: 12px; color: var(--muted); margin: 0 2px 16px; letter-spacing: .2px; }
+
+  /* ---------------- Views ---------------- */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .view { animation: rise .32s ease both; }
+
+  /* ---------------- Hero ---------------- */
+  .hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 22px;
+    padding: 28px 30px; border-radius: 26px; margin-bottom: 18px; position: relative; overflow: hidden;
+    background:
+      linear-gradient(135deg, rgba(255, 251, 242, .94), rgba(247, 235, 220, .92)),
+      repeating-linear-gradient(135deg, rgba(217, 119, 87, .06) 0 2px, transparent 2px 12px);
+    border: 1px solid rgba(214, 196, 172, .75);
+    box-shadow: 0 18px 44px rgba(120, 90, 55, .1);
+  }
+  .hero::before {
+    content: ""; position: absolute; right: -90px; bottom: -130px; width: 330px; height: 330px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 35%, rgba(217, 119, 87, .22), transparent 65%);
+  }
+  .hero-copy { position: relative; z-index: 1; min-width: 0; }
+  .hero-kicker {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 10px;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--terra-deep); font-weight: 600;
+  }
+  .hero-kicker .k-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--terra);
+    box-shadow: 0 0 0 4px rgba(217, 119, 87, .14);
+  }
+  .hero-title {
+    font-family: var(--serif); font-size: clamp(24px, 3.2vw, 36px); font-weight: 700;
+    line-height: 1.25; margin: 10px 0 6px; color: var(--ink); letter-spacing: .4px;
+  }
+  .hero-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+  .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hero-pill {
+    font-size: 11px; color: var(--ink-2); padding: 4px 11px; border-radius: 999px;
+    background: rgba(255, 253, 248, .72); border: 1px solid rgba(214, 196, 172, .7);
+    letter-spacing: .2px;
+  }
+  .hero-art { position: relative; width: 124px; height: 124px; flex: 0 0 124px; display: grid; place-items: center; }
+  .hero-art .stamp-ring {
+    position: absolute; inset: 4px; border-radius: 50%;
+    border: 1px dashed rgba(192, 95, 63, .55);
+    animation: spin 46s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hero-art .stamp-core {
+    width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 32% 28%, #f4a17f, #c05f3f 78%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 14px 28px rgba(192, 95, 63, .26);
+    font-size: 40px; line-height: 1;
+  }
+
+  /* ---------------- Stats ---------------- */
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
   .stat {
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 12px 14px;
+    padding: 15px 16px; box-shadow: 0 1px 2px rgba(60, 50, 30, .03);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    min-width: 0;
   }
-  .stat .k { color: var(--sub); font-size: 12px; }
-  .stat .v { font-size: 15px; font-weight: 600; margin-top: 2px; word-break: break-all; }
+  .stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line-strong); }
+  .stat-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .stat-ico {
+    width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 14px; background: var(--paper-deep);
+  }
+  .stat-ico.red { background: var(--terra-soft); }
+  .stat-ico.green { background: var(--olive-soft); }
+  .stat-ico.indigo { background: var(--indigo-soft); }
+  .stat-ico.warn { background: var(--warn-soft); }
+  .stat .k { color: var(--muted); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+  .stat .v {
+    font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--ink);
+    word-break: break-word; line-height: 1.35;
+  }
 
+  /* ---------------- Cards ---------------- */
   .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 16px; margin-bottom: 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(60, 50, 30, .03), 0 10px 26px rgba(60, 50, 30, .04);
   }
-  .card h2 { font-size: 14px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .card h2 {
+    font-family: var(--serif); font-size: 17px; font-weight: 700; margin: 0 0 14px;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap; letter-spacing: .3px;
+  }
   .card h2::before {
-    content: ""; width: 3px; height: 14px; background: var(--brand); border-radius: 2px;
+    content: ""; width: 4px; height: 16px; border-radius: 3px;
+    background: linear-gradient(180deg, #e58e6d, #c05f3f);
   }
-  .card .hint { color: var(--sub); font-size: 12px; margin: -4px 0 10px; }
+  .card .hint { color: var(--muted); font-size: 12px; margin: -6px 0 12px; }
+  .card .hint.mt { margin-top: 14px; }
+  .card .hint.no-margin { margin: 0; }
+  .hint.no-margin { margin: 0; }
 
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .row + .row { margin-top: 12px; }
-  label { display: block; color: var(--sub); font-size: 12px; margin-bottom: 6px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .row + .row { margin-top: 14px; }
+  label {
+    display: block; color: var(--ink-2); font-size: 12px; margin-bottom: 6px;
+    font-weight: 600; letter-spacing: .2px;
+  }
   input, select, textarea {
-    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
-    background: #fff; color: var(--text); font-size: 14px; font-family: inherit;
-    outline: none; transition: border-color .15s;
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+    background: #fbf9f3; color: var(--ink); font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
   }
-  input:focus, select:focus, textarea:focus { border-color: var(--brand); }
-  textarea {
-    resize: vertical; min-height: 84px;
-    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+  input:focus, select:focus, textarea:focus {
+    border-color: #e0a48a; background: #fffdf8; box-shadow: 0 0 0 3px rgba(217, 119, 87, .12);
   }
-  .mt { margin-top: 12px; }
+  textarea { resize: vertical; min-height: 86px; font-family: var(--mono); font-size: 13px; }
+  .mt { margin-top: 14px; }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 9px 18px; border-radius: 8px; border: 1px solid var(--line);
-    background: #fff; color: var(--text); font-size: 14px; cursor: pointer;
-    transition: all .15s; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 17px; border-radius: 12px; border: 1px solid var(--line-strong);
+    background: #fffdf8; color: var(--ink-2); font-size: 14px; cursor: pointer;
+    transition: transform .08s ease, box-shadow .18s ease, border-color .15s, background .15s;
+    font-family: inherit;
   }
-  .btn:hover { border-color: #c9ccd3; }
-  .btn:disabled { opacity: .55; cursor: not-allowed; }
-  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .btn.primary:hover { background: #bd2222; }
-  .btn.danger { color: var(--brand); border-color: var(--brand-soft); background: var(--brand-soft); }
+  .btn:hover { border-color: #c9bda4; box-shadow: 0 6px 16px rgba(80, 62, 35, .08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+  .btn.primary {
+    background: linear-gradient(140deg, #e08a66, #c05f3f); border-color: transparent; color: #fffaf2;
+    box-shadow: 0 8px 18px rgba(192, 95, 63, .26);
+  }
+  .btn.primary:hover { filter: brightness(1.03); box-shadow: 0 10px 24px rgba(192, 95, 63, .32); }
+  .btn.danger { color: var(--terra-deep); border-color: #eed0c1; background: var(--terra-soft); }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-  .preview-text {
-    white-space: pre-wrap; word-break: break-word; background: #fafbfc;
-    border: 1px solid var(--line); border-radius: 8px; padding: 12px;
-    max-height: 320px; overflow-y: auto; margin: 0;
-  }
-  .preview-list { max-height: 560px; overflow-y: auto; display: grid; gap: 10px; }
-  .preview-item {
-    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
-    background: #fafbfc;
-  }
-  .preview-item.blocked { background: #fff8f4; border-color: #f5d9c8; }
-  .preview-item .meta {
-    display: flex; align-items: center; gap: 8px; color: var(--sub);
-    font-size: 12px; margin-bottom: 6px; flex-wrap: wrap;
-  }
-  .preview-item .body { white-space: pre-wrap; word-break: break-word; }
+  /* ---------------- Tags & List ---------------- */
   .tag {
-    display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 20px;
-    background: var(--brand-soft); color: var(--brand); margin-left: 6px;
+    display: inline-flex; align-items: center; font-size: 10px; padding: 2px 9px;
+    border-radius: 999px; background: var(--terra-soft); color: var(--terra-deep);
+    margin-left: 2px; line-height: 1.6; letter-spacing: .3px; border: 1px solid transparent;
+    font-family: var(--sans);
   }
-  .tag.bad { background: #fdefe6; color: #b4571f; }
-  .tag.done { background: #eef1f6; color: #5b6472; margin-left: 0; }
-  .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
-  .chk input { width: auto; margin: 0; }
+  .tag.bad { background: var(--warn-soft); color: var(--warn); border-color: #f0dcc0; }
+  .tag.ok { background: var(--olive-soft); color: var(--olive); border-color: #d6dfc7; }
+  .tag.done { background: #f0ece1; color: #7a7465; }
+  .tag.pin { background: var(--indigo-soft); color: var(--indigo); border-color: #d8daf2; }
+
+  .preview-list { display: grid; gap: 11px; }
+  .preview-item {
+    border: 1px solid var(--line); border-radius: 15px; padding: 14px 16px;
+    background: var(--card-soft); transition: border-color .18s, box-shadow .18s, transform .18s;
+  }
+  .preview-item:hover {
+    border-color: #d8cbb3; box-shadow: 0 10px 24px rgba(80, 62, 35, .07); transform: translateY(-1px);
+  }
+  .preview-item.blocked { background: #fcf5ec; border-color: #ecd4bf; }
+  .preview-item .meta {
+    display: flex; align-items: center; gap: 7px; color: var(--muted);
+    font-size: 11px; margin-bottom: 7px; flex-wrap: wrap; letter-spacing: .2px;
+  }
+  .preview-item .meta > span:first-child { font-family: var(--mono); font-size: 11px; }
+  .preview-item .body-wrap { position: relative; }
+  .preview-item.has-more .body-wrap { padding-right: 68px; }
+  .preview-item .body {
+    white-space: pre-wrap; word-break: break-word; color: var(--ink-2); line-height: 1.8;
+  }
+  .preview-item .body.clamped {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+  .expander {
+    position: absolute; right: 2px; top: 35px;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 6px 10px; border-radius: 999px; border: 1px solid #e6c9b5;
+    background: linear-gradient(140deg, #fffaf4, #f7e7da); color: var(--terra-deep);
+    font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+    white-space: nowrap; box-shadow: 0 6px 16px rgba(160, 90, 50, .18);
+    transition: box-shadow .15s, transform .15s, background .15s;
+  }
+  .expander:hover {
+    box-shadow: 0 9px 22px rgba(160, 90, 50, .26);
+    transform: translateX(-1px);
+    background: linear-gradient(140deg, #fffdf9, #f3ddcc);
+  }
+  .preview-item .ops { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+  .mini {
+    padding: 4px 11px; border-radius: 9px; border: 1px solid var(--line);
+    background: #fffdf8; color: var(--ink-2); font-size: 12px; cursor: pointer;
+    font-family: inherit; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .mini:hover { border-color: #cdbfa4; box-shadow: 0 3px 10px rgba(80, 62, 35, .06); }
+  .mini:disabled { opacity: .5; cursor: not-allowed; }
+  .mini.ok { color: var(--olive); border-color: #d1dcc2; background: var(--olive-soft); }
+  .mini.bad { color: var(--terra-deep); border-color: #eed0c1; background: var(--terra-soft); }
+  .mini.pin { color: var(--indigo); border-color: #d8daf2; background: var(--indigo-soft); }
+  .mini.del { color: var(--muted); margin-left: auto; }
+  .mini.del:hover, .mini.del.confirm { color: var(--terra-deep); border-color: #eed0c1; background: var(--terra-soft); }
+
+  .chk { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+  .chk input { width: auto; margin: 0; accent-color: var(--terra); }
 
   #toast {
-    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
-    background: rgba(31, 35, 41, .92); color: #fff; padding: 9px 18px; border-radius: 8px;
-    font-size: 13px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 99;
-    max-width: 88vw;
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(16px);
+    background: rgba(30, 27, 22, .94); color: #fdf8ee; padding: 10px 21px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: all .26s ease; z-index: 99;
+    max-width: 88vw; box-shadow: 0 14px 34px rgba(0, 0, 0, .22); letter-spacing: .2px;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  @media (max-width: 760px) {
-    body { padding: 12px; }
+  @media (max-width: 960px) {
+    .app { flex-direction: column; padding: 14px 12px 36px; gap: 14px; }
+    .sidebar { position: static; width: 100%; flex: none; padding: 12px; border-radius: 20px; }
+    .brand { padding: 2px 6px 10px; }
+    .nav-group-label { display: none; }
+    .nav { flex-direction: row; overflow-x: auto; }
+    .nav-item { flex: 1; justify-content: center; white-space: nowrap; padding: 9px 10px; }
+    .side-foot { display: none; }
     .cards { grid-template-columns: repeat(2, 1fr); }
     .row { grid-template-columns: 1fr; }
-    .card { padding: 14px; }
+  }
+  @media (max-width: 600px) {
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .topbar h1 { font-size: 25px; }
+    .hero { padding: 20px; }
+    .hero-art { display: none; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .card { padding: 17px; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header>
-    <h1>疯狂星期四</h1>
-    <span class="sub">每周自动发送一条文案</span>
-  </header>
-
-  <div class="banner hidden" id="banner"></div>
-
-  <div class="cards">
-    <div class="stat"><div class="k">下次发送</div><div class="v" id="s-next">-</div></div>
-    <div class="stat"><div class="k">文案缓存</div><div class="v" id="s-cache">-</div></div>
-    <div class="stat"><div class="k">已用过</div><div class="v" id="s-sent">-</div></div>
-    <div class="stat"><div class="k">上次抓取</div><div class="v" id="s-fetch">-</div></div>
-  </div>
-
-  <div class="card">
-    <h2>定时设置</h2>
-    <div class="row">
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">四</div>
       <div>
-        <label for="weekday">每周几</label>
-        <select id="weekday">
-          <option value="" selected disabled>加载中…</option>
-          <option value="1">周一</option>
-          <option value="2">周二</option>
-          <option value="3">周三</option>
-          <option value="4">周四</option>
-          <option value="5">周五</option>
-          <option value="6">周六</option>
-          <option value="7">周日</option>
-        </select>
-      </div>
-      <div>
-        <label for="time">发送时间</label>
-        <input type="time" id="time" value="09:00">
+        <div class="brand-name">疯狂星期四</div>
+        <div class="brand-sub">Crazy Thursday</div>
       </div>
     </div>
-  </div>
-
-  <div class="card">
-    <h2>目标群</h2>
-    <p class="hint">一行一个纯数字 QQ 群号，只发这里列出的群</p>
-    <textarea id="groups" placeholder="123456789&#10;987654321"></textarea>
-  </div>
-
-  <div class="card">
-    <h2>文案来源</h2>
-    <p class="hint">按顺序尝试，前者失败自动降级到后者。vme = vme.im 随机接口；rsshub = Telegram 频道经 RSSHub 中转</p>
-    <div class="row">
-      <div>
-        <label for="providers">源顺序（逗号分隔）</label>
-        <input type="text" id="providers" placeholder="vme,rsshub">
-      </div>
-      <div>
-        <label for="timeout">单次请求超时（秒）</label>
-        <input type="number" id="timeout" min="3" max="60" step="1" value="12">
-      </div>
+    <div class="nav-group-label">Menu</div>
+    <nav class="nav">
+      <button class="nav-item active" data-tab="overview"><span class="nav-idx">01</span><span>总览</span></button>
+      <button class="nav-item" data-tab="list"><span class="nav-idx">02</span><span>文案列表</span></button>
+      <button class="nav-item" data-tab="settings"><span class="nav-idx">03</span><span>设置</span></button>
+    </nav>
+    <div class="side-foot">
+      <span class="foot-kicker">Next Delivery</span>
+      <b id="side-next">—</b>
+      <span class="foot-note">每周四 · 自动发送</span>
     </div>
-    <div class="row">
-      <div>
-        <label for="vme_mode">vme 取文案方式</label>
-        <select id="vme_mode">
-          <option value="latest">按时间倒序（最新优先）</option>
-          <option value="random">随机</option>
-        </select>
-      </div>
-      <div>
-        <label for="vme_repo">vme 文案仓库</label>
-        <input type="text" id="vme_repo" placeholder="vme-im/vme-content">
-      </div>
-    </div>
-    <div class="row">
-      <div>
-        <label for="vme_api">vme 接口（random 模式用）</label>
-        <input type="text" id="vme_api" placeholder="https://vme.im/api/random">
-      </div>
-      <div>
-        <label for="channel">Telegram 频道名</label>
-        <input type="text" id="channel" placeholder="crazythu">
-      </div>
-    </div>
-    <label for="instances" class="mt">RSSHub 实例（一行一个）</label>
-    <textarea id="instances" placeholder="https://rsshub.rssforever.com"></textarea>
-  </div>
+  </aside>
 
-  <div class="card">
-    <h2>发送前 AI 审核</h2>
-    <p class="hint">开启后，发送前会用机器人当前使用的 LLM 逐条判断文案：涉政、针对特定节日/纪念日、违规内容一律跳过。审核结果会缓存，同一条不会重复送审。</p>
-    <label class="chk"><input type="checkbox" id="filter_enabled" checked> 启用 AI 审核</label>
-    <p class="hint mt" id="filter-note"></p>
-  </div>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">总览</h1>
+        <p class="page-sub" id="page-sub">查看运行状态与下次发送时间</p>
+      </div>
+      <div class="conn" id="conn-chip"><span class="dot"></span><span id="conn-text">连接中…</span></div>
+    </header>
 
-  <div class="card">
-    <h2>操作</h2>
-    <div class="actions">
-      <button class="btn primary" id="btn-save">保存配置</button>
-      <button class="btn" id="btn-fetch">刷新缓存</button>
-      <button class="btn" id="btn-preview">预览全部文案</button>
-      <button class="btn" id="btn-review">手动审核缓存</button>
-      <button class="btn danger" id="btn-send">立即发送</button>
-    </div>
-    <p class="hint mt" id="status-line">就绪</p>
-  </div>
+    <div class="banner hidden" id="banner"></div>
+    <div class="statusbar" id="status-line">就绪</div>
 
-  <div class="card hidden" id="preview-box">
-    <h2>全部缓存文案<span class="tag" id="preview-tag"></span></h2>
-    <p class="hint" id="preview-hint"></p>
-    <div class="preview-list" id="preview-list"></div>
-  </div>
+    <section class="view" id="view-overview">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span class="k-dot"></span> Next Delivery</div>
+          <div class="hero-title" id="hero-next">—</div>
+          <div class="hero-sub">届时自动从文案列表挑选一条发送到目标群</div>
+          <div class="hero-pills">
+            <span class="hero-pill">每周四</span>
+            <span class="hero-pill">纯文案 · 不带链接</span>
+            <span class="hero-pill">AI 审核兜底</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="stamp-ring"></div>
+          <div class="stamp-core">🍗</div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="stat">
+          <div class="stat-top"><span class="stat-ico red">📅</span><span class="k">下次发送</span></div>
+          <div class="v" id="s-next">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-ico indigo">📚</span><span class="k">文案缓存</span></div>
+          <div class="v" id="s-cache">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-ico green">✅</span><span class="k">已用过</span></div>
+          <div class="v" id="s-sent">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-ico warn">🔄</span><span class="k">上次抓取</span></div>
+          <div class="v" id="s-fetch">-</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>使用提示</h2>
+        <p class="hint no-margin">刷新缓存、手动审核、立即发送和指定「下次发送」都在「文案列表」里；定时、目标群、文案源和 AI 审核开关在「设置」里。</p>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-list">
+      <div class="card">
+        <h2>操作</h2>
+        <div class="actions">
+          <button class="btn" id="btn-fetch">🔄 刷新缓存</button>
+          <button class="btn" id="btn-review">🧐 手动审核缓存</button>
+          <button class="btn danger" id="btn-send">📤 立即发送</button>
+        </div>
+        <p class="hint mt" style="margin-bottom:0">定时发送会按发布时间倒序挑选；在下方指定「下次发送」可强制下一条使用它。</p>
+      </div>
+
+      <div class="card">
+        <h2>手动增加文案</h2>
+        <p class="hint">添加后会排到列表最前面（最新位置），可再点「人工通过 / 人工跳过」调整审核结论。</p>
+        <textarea id="new-text" placeholder="输入一条自定义疯狂星期四文案…"></textarea>
+        <div class="actions mt">
+          <button class="btn primary" id="btn-add-text">➕ 添加文案</button>
+        </div>
+      </div>
+
+      <div class="card" id="preview-box">
+        <h2>文案列表<span class="tag" id="preview-tag"></span></h2>
+        <p class="hint" id="preview-hint"></p>
+        <div class="preview-list" id="preview-list"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-settings">
+      <div class="card">
+        <h2>保存</h2>
+        <div class="actions">
+          <button class="btn primary" id="btn-save">💾 保存配置</button>
+        </div>
+        <p class="hint mt" style="margin-bottom:0">定时设置、目标群、文案来源、AI 审核开关会一并保存。</p>
+      </div>
+
+      <div class="card">
+        <h2>定时设置</h2>
+        <div class="row">
+          <div>
+            <label for="weekday">每周几</label>
+            <select id="weekday">
+              <option value="" selected disabled>加载中…</option>
+              <option value="1">周一</option>
+              <option value="2">周二</option>
+              <option value="3">周三</option>
+              <option value="4">周四</option>
+              <option value="5">周五</option>
+              <option value="6">周六</option>
+              <option value="7">周日</option>
+            </select>
+          </div>
+          <div>
+            <label for="time">发送时间</label>
+            <input type="time" id="time" value="09:00">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>目标群</h2>
+        <p class="hint">一行一个纯数字 QQ 群号，只发这里列出的群</p>
+        <textarea id="groups" placeholder="123456789&#10;987654321"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>文案来源</h2>
+        <p class="hint">按顺序尝试，前者失败自动降级到后者。vme = vme.im 最新文案；rsshub = Telegram 频道经 RSSHub 中转</p>
+        <div class="row">
+          <div>
+            <label for="providers">源顺序（逗号分隔）</label>
+            <input type="text" id="providers" placeholder="vme,rsshub">
+          </div>
+          <div>
+            <label for="timeout">单次请求超时（秒）</label>
+            <input type="number" id="timeout" min="3" max="60" step="1" value="12">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="vme_mode">vme 取文案方式</label>
+            <select id="vme_mode">
+              <option value="latest">按时间倒序（最新优先）</option>
+              <option value="random">随机</option>
+            </select>
+          </div>
+          <div>
+            <label for="vme_repo">vme 文案仓库</label>
+            <input type="text" id="vme_repo" placeholder="vme-im/vme-content">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="vme_api">vme 接口（random 模式用）</label>
+            <input type="text" id="vme_api" placeholder="https://vme.im/api/random">
+          </div>
+          <div>
+            <label for="channel">Telegram 频道名</label>
+            <input type="text" id="channel" placeholder="crazythu">
+          </div>
+        </div>
+        <label for="instances" class="mt">RSSHub 实例（一行一个）</label>
+        <textarea id="instances" placeholder="https://rsshub.rssforever.com"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>发送前 AI 审核</h2>
+        <p class="hint">开启后，发送前会用机器人当前使用的 LLM 逐条判断文案：涉政、针对特定节日/纪念日、违规内容一律跳过。审核结果会缓存，同一条不会重复送审。</p>
+        <label class="chk"><input type="checkbox" id="filter_enabled" checked> 启用 AI 审核</label>
+        <p class="hint mt" id="filter-note"></p>
+      </div>
+    </section>
+  </main>
 </div>
 
 <div id="toast"></div>
@@ -243,10 +561,16 @@
   var bridge = window.AstrBotPluginView || window.AstrBotPluginPage || window.bridge || null;
   var PLUGIN = 'astrbot_plugin_crazy_thursday';
   var API_BASE = '/api/v1/plugins/extensions/' + PLUGIN + '/';
-  var connected = false;
   var loaded = false;
   var sendArmed = false;
+  var sendTimer = null;
   var toastTimer = null;
+  var TAB_NAMES = ['overview', 'list', 'settings'];
+  var TAB_META = {
+    overview: { title: '总览', sub: '查看运行状态与下次发送时间' },
+    list: { title: '文案列表', sub: '管理缓存文案、人工审核与下次发送' },
+    settings: { title: '设置', sub: '定时、目标群、文案来源与 AI 审核' }
+  };
 
   function $(id) { return document.getElementById(id); }
 
@@ -266,6 +590,12 @@
     var el = $('banner');
     el.textContent = msg;
     el.className = 'banner' + (ok ? ' ok' : '');
+  }
+
+  function setConn(text, cls) {
+    var chip = $('conn-chip');
+    chip.className = 'conn' + (cls ? ' ' + cls : '');
+    $('conn-text').textContent = text;
   }
 
   function errText(e) {
@@ -376,7 +706,7 @@
     if (!hasBridge) return httpCall(endpoint, body, timeoutMs);
     return bridgeCall(endpoint, body, timeoutMs).catch(function (err) {
       return httpCall(endpoint, body, timeoutMs).then(function (r) {
-        connected = true;
+        setConn('已连接', 'ok');
         return r;
       }, function () {
         throw err;
@@ -384,7 +714,7 @@
     });
   }
 
-  function busy(btn, on) { btn.disabled = on; }
+  function busy(btn, on) { if (btn) btn.disabled = on; }
 
   async function load() {
     var d = await call('status');
@@ -403,6 +733,8 @@
       ? '当前未启用：所有文案都会直接发送。'
       : '当前已启用：审核不通过的文案会跳过（已判定 ' + (d.blocked_count || 0) + ' 条不通过）。';
     $('s-next').textContent = d.next_run || '-';
+    $('hero-next').textContent = d.next_run || '—';
+    $('side-next').textContent = d.next_run || '—';
     $('s-cache').textContent = (d.cache_count || 0) + ' 条 / 剩 ' + (d.remaining || 0)
       + (d.blocked_count ? ' / 跳过 ' + d.blocked_count : '');
     $('s-sent').textContent = (d.sent_count || 0) + ' 条';
@@ -475,46 +807,228 @@
       .replace(/"/g, '&quot;');
   }
 
+  var expandedMap = {};
+
+  function setupExpanders() {
+    var wraps = document.querySelectorAll('#preview-list .body-wrap');
+    for (var i = 0; i < wraps.length; i++) {
+      var wrap = wraps[i];
+      var body = wrap.querySelector('.body');
+      var btn = wrap.querySelector('.expander');
+      var item = wrap.parentNode;
+      if (!body || !btn || !item) continue;
+      // 当前 body 处于 clamped 状态，scrollHeight 比可视高度大说明超过 4 行
+      var isLong = body.scrollHeight > body.clientHeight + 2;
+      if (!isLong) {
+        item.classList.remove('has-more');
+        btn.classList.add('hidden');
+        continue;
+      }
+      item.classList.add('has-more');
+      btn.classList.remove('hidden');
+      var key = item.getAttribute('data-digest') || '';
+      if (expandedMap[key]) {
+        body.classList.remove('clamped');
+        btn.textContent = '收起 ▴';
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        body.classList.add('clamped');
+        btn.textContent = '展开 ▾';
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
+  function toggleExpand(btn) {
+    var wrap = btn.parentNode;
+    if (!wrap) return;
+    var body = wrap.querySelector('.body');
+    var item = wrap.parentNode;
+    if (!body || !item) return;
+    var key = item.getAttribute('data-digest') || '';
+    if (body.classList.contains('clamped')) {
+      body.classList.remove('clamped');
+      expandedMap[key] = true;
+      btn.textContent = '收起 ▴';
+      btn.setAttribute('aria-expanded', 'true');
+    } else {
+      body.classList.add('clamped');
+      delete expandedMap[key];
+      btn.textContent = '展开 ▾';
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
   function renderPreview(d, extra) {
     var items = d.items || [];
-    $('preview-box').classList.remove('hidden');
     $('preview-tag').textContent = '共 ' + (d.total || 0) + ' 条 / 跳过 ' + (d.blocked || 0)
-      + ' 条 / 未审核 ' + (d.pending || 0) + ' 条';
+      + ' 条 / 未审核 ' + (d.pending || 0) + ' 条'
+      + (d.manual_count ? ' / 人工标记 ' + d.manual_count + ' 条' : '');
     $('preview-hint').textContent = (d.filter_enabled === false
-      ? 'AI 审核已关闭，全部条目都会参与发送。'
+      ? 'AI 审核已关闭，全部条目都会参与发送；人工标记仍然生效。'
       : '按 ' + (d.review_day || '下次发送日') + ' 这个发送日期审核；'
-        + '灰底为 AI 判定不适合、不会发送的条目，未审核的会在发送时逐条判断。')
+        + '暖色底为不会发送的条目，未审核的会在发送时逐条判断。')
+      + ' 每条都可点「人工通过 / 人工跳过」覆盖 AI 结论，也可点「设为下次发送」指定下一条用哪条。'
       + (extra || '');
 
     if (!items.length) {
-      $('preview-list').innerHTML = '<p class="hint">缓存为空，请先点"刷新缓存"。</p>';
+      $('preview-list').innerHTML = '<p class="hint no-margin">缓存为空，可点「刷新缓存」抓取，或在上方手动添加一条。</p>';
       return;
     }
     $('preview-list').innerHTML = items.map(function (it) {
       var tags = '';
+      if (it.pinned) tags += '<span class="tag pin">下次发送</span>';
+      if (it.manual_added) tags += '<span class="tag done">手动添加</span>';
       if (it.sent) tags += '<span class="tag done">已发送</span>';
-      if (it.review === 'pending') tags += '<span class="tag done">未审核</span>';
-      if (it.blocked) tags += '<span class="tag bad">AI 跳过 · ' + esc(it.reason || '不合适') + '</span>';
-      return '<div class="preview-item' + (it.blocked ? ' blocked' : '') + '">'
+      if (it.manual) {
+        tags += '<span class="tag ' + (it.blocked ? 'bad' : 'ok') + '">'
+          + (it.blocked ? '人工跳过' : '人工通过') + '</span>';
+      } else if (it.review === 'pending') {
+        tags += '<span class="tag done">未审核</span>';
+      } else if (it.review === 'block') {
+        tags += '<span class="tag bad">AI 跳过 · ' + esc(it.reason || '不合适') + '</span>';
+      } else if (it.review === 'unknown') {
+        tags += '<span class="tag done">发送时未留审核记录</span>';
+      }
+      var ops = '<div class="ops">'
+        + '<button class="mini ok" data-act="pass" data-digest="' + esc(it.digest) + '">人工通过</button>'
+        + '<button class="mini bad" data-act="block" data-digest="' + esc(it.digest) + '">人工跳过</button>'
+        + (it.manual ? '<button class="mini" data-act="clear" data-digest="' + esc(it.digest) + '">撤销人工标记</button>' : '')
+        + (it.pinned
+          ? '<button class="mini" data-act="unpin" data-guid="' + esc(it.guid) + '">取消下次发送</button>'
+          : '<button class="mini pin" data-act="pin" data-guid="' + esc(it.guid) + '">设为下次发送</button>')
+        + '<button class="mini del" data-act="delete" data-guid="' + esc(it.guid)
+        + '" data-digest="' + esc(it.digest) + '">删除</button>'
+        + '</div>';
+      return '<div class="preview-item' + (it.blocked ? ' blocked' : '') + '" data-digest="' + esc(it.digest) + '">'
         + '<div class="meta"><span>' + esc(it.date || '无发布时间') + '</span>' + tags + '</div>'
-        + '<div class="body">' + esc(it.text) + '</div>'
+        + '<div class="body-wrap">'
+        + '<div class="body clamped">' + esc(it.text) + '</div>'
+        + '<button class="expander hidden" data-act="expand" aria-expanded="false">展开 ▾</button>'
+        + '</div>'
+        + ops
         + '</div>';
     }).join('');
+    setupExpanders();
+  }
+
+  async function manualAction(btn) {
+    var act = btn.getAttribute('data-act');
+    var digest = btn.getAttribute('data-digest');
+    if (!act || !digest) return;
+    btn.disabled = true;
+    status('正在保存人工审核标记…');
+    try {
+      var d = await call('manual', { digest: digest, action: act }, 30000);
+      renderPreview(d, '（人工标记已更新）');
+      status('人工审核标记已更新');
+      toast(act === 'pass' ? '已人工通过' : (act === 'block' ? '已人工跳过' : '已撤销人工标记'));
+    } catch (e) {
+      status('人工审核失败：' + errText(e));
+      toast(errText(e));
+      btn.disabled = false;
+    }
   }
 
   async function preview() {
-    var btn = $('btn-preview');
-    busy(btn, true);
     status('正在读取缓存…');
     try {
       var d = await call('preview', {}, 30000);
       renderPreview(d);
-      status('预览完成，共 ' + (d.total || 0) + ' 条');
+      status('已加载 ' + (d.total || 0) + ' 条文案');
     } catch (e) {
-      status('预览失败：' + errText(e));
+      status('读取文案列表失败：' + errText(e));
+      toast(errText(e));
+    }
+  }
+
+  async function addText() {
+    var input = $('new-text');
+    var text = input.value.trim();
+    if (!text) {
+      toast('请输入要添加的文案');
+      input.focus();
+      return;
+    }
+    var btn = $('btn-add-text');
+    busy(btn, true);
+    status('正在添加文案…');
+    try {
+      var d = await call('add_text', { text: text }, 30000);
+      input.value = '';
+      renderPreview(d, '（已添加新文案）');
+      status('已添加文案，共 ' + (d.total || 0) + ' 条');
+      toast('已添加到列表最前');
+    } catch (e) {
+      status('添加失败：' + errText(e));
       toast(errText(e));
     } finally {
       busy(btn, false);
+    }
+  }
+
+  async function pinAction(btn) {
+    var act = btn.getAttribute('data-act');
+    var guid = btn.getAttribute('data-guid') || '';
+    if (act === 'unpin') guid = '';
+    btn.disabled = true;
+    status(guid ? '正在设为下次发送…' : '正在取消下次发送…');
+    try {
+      var d = await call('pin', { guid: guid }, 30000);
+      renderPreview(d, guid ? '（已指定下次发送）' : '（已取消指定）');
+      status(guid ? '已设为下次发送' : '已取消下次发送');
+      toast(guid ? '下次发送将使用这条文案' : '已取消指定');
+    } catch (e) {
+      status('设置失败：' + errText(e));
+      toast(errText(e));
+      btn.disabled = false;
+    }
+  }
+
+  var deleteArmedKey = '';
+  var deleteArmedBtn = null;
+  var deleteTimer = null;
+
+  function disarmDelete() {
+    clearTimeout(deleteTimer);
+    deleteTimer = null;
+    deleteArmedKey = '';
+    if (deleteArmedBtn) {
+      deleteArmedBtn.textContent = '删除';
+      deleteArmedBtn.classList.remove('confirm');
+      deleteArmedBtn = null;
+    }
+  }
+
+  async function deleteAction(btn) {
+    var guid = btn.getAttribute('data-guid') || '';
+    var digest = btn.getAttribute('data-digest') || '';
+    var key = guid || digest;
+    if (!key) return;
+    // iframe 内 confirm 被禁用，改为二次点击确认
+    if (deleteArmedKey !== key) {
+      disarmDelete();
+      deleteArmedKey = key;
+      deleteArmedBtn = btn;
+      btn.textContent = '再点一次确认删除';
+      btn.classList.add('confirm');
+      toast('再点一次，确认删除这条文案');
+      status('等待二次确认删除…');
+      deleteTimer = setTimeout(disarmDelete, 4000);
+      return;
+    }
+    disarmDelete();
+    btn.disabled = true;
+    status('正在删除文案…');
+    try {
+      var d = await call('delete_text', { guid: guid, digest: digest }, 30000);
+      renderPreview(d, '（已删除该条文案）');
+      status('已删除文案，剩余 ' + (d.total || 0) + ' 条');
+      toast('已删除');
+    } catch (e) {
+      status('删除失败：' + errText(e));
+      toast(errText(e));
+      btn.disabled = false;
     }
   }
 
@@ -534,16 +1048,24 @@
     }
   }
 
+  function disarmSend() {
+    sendArmed = false;
+    clearTimeout(sendTimer);
+    var btn = $('btn-send');
+    if (btn) btn.textContent = '📤 立即发送';
+  }
+
   async function send() {
     // iframe 内 confirm 被禁用，改为二次点击确认
     if (!sendArmed) {
       sendArmed = true;
+      $('btn-send').textContent = '⚠️ 再点一次确认发送';
       toast('再点一次，确认立即发送到配置的群');
       status('等待二次确认…');
-      setTimeout(function () { sendArmed = false; }, 4000);
+      sendTimer = setTimeout(disarmSend, 4000);
       return;
     }
-    sendArmed = false;
+    disarmSend();
 
     var btn = $('btn-send');
     busy(btn, true);
@@ -561,12 +1083,44 @@
     }
   }
 
+  function showTab(name) {
+    if (TAB_NAMES.indexOf(name) < 0) name = 'overview';
+    var navs = document.querySelectorAll('.nav-item');
+    for (var i = 0; i < navs.length; i++) {
+      navs[i].classList.toggle('active', navs[i].getAttribute('data-tab') === name);
+    }
+    for (var j = 0; j < TAB_NAMES.length; j++) {
+      var v = $('view-' + TAB_NAMES[j]);
+      if (v) v.classList.toggle('hidden', TAB_NAMES[j] !== name);
+    }
+    var meta = TAB_META[name] || TAB_META.overview;
+    $('page-title').textContent = meta.title;
+    $('page-sub').textContent = meta.sub;
+    if (name === 'list') preview();  // 进入文案列表时自动加载缓存
+  }
+
   // 先绑事件，避免 bridge.ready() 未就绪时按钮全部失效
   $('btn-save').addEventListener('click', save);
   $('btn-fetch').addEventListener('click', fetchCache);
-  $('btn-preview').addEventListener('click', preview);
   $('btn-review').addEventListener('click', reviewAll);
   $('btn-send').addEventListener('click', send);
+  $('btn-add-text').addEventListener('click', addText);
+  var navBtns = document.querySelectorAll('.nav-item');
+  for (var n = 0; n < navBtns.length; n++) {
+    (function (b) {
+      b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+    })(navBtns[n]);
+  }
+  $('preview-list').addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var act = t.getAttribute('data-act');
+    if (!act) return;
+    if (act === 'expand') toggleExpand(t);
+    else if (act === 'pin' || act === 'unpin') pinAction(t);
+    else if (act === 'delete') deleteAction(t);
+    else manualAction(t);
+  });
 
   (async function boot() {
     var hasBridge = bridge && typeof bridge.apiGet === 'function';
@@ -582,10 +1136,11 @@
     }
     try {
       await load();
-      connected = true;
+      setConn(hasBridge ? '已连接 WebUI' : '已连接插件接口', 'ok');
       banner(hasBridge ? '已连接 WebUI，插件页面可用' : '已通过同源接口读取配置', true);
       status('就绪');
     } catch (e) {
+      setConn('连接失败', 'err');
       banner('读取配置失败（' + errText(e) + '）。请从机器人 WebUI 的插件页面打开，不要直接用文件方式打开。');
       status('读取配置失败');
     }

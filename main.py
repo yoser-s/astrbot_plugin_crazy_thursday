@@ -168,7 +168,7 @@ def parse_rss(xml_text: str) -> list:
     return posts
 
 
-@register(PLUGIN_NAME, "yosers", "每周四定时发送疯狂星期四文案", "v1.0.1")
+@register(PLUGIN_NAME, "yosers", "每周四定时发送疯狂星期四文案", "v1.3.0")
 class CrazyThursdayPlugin(Star):
     CONFIG_GROUPS = ("source", "schedule", "send", "filter")
 
@@ -179,6 +179,7 @@ class CrazyThursdayPlugin(Star):
         self._posts_file = self._data / "posts.json"
         self._state_file = self._data / "state.json"
         self._review_file = self._data / "review.json"
+        self._manual_file = self._data / "manual.json"
         self._closed = False
         self._task = None
 
@@ -281,6 +282,34 @@ class CrazyThursdayPlugin(Star):
         data = self._load_json(self._review_file, {})
         return data if isinstance(data, dict) else {}
 
+    def _manual_cache(self) -> dict:
+        """人工审核标记，key 为正文指纹；优先级高于 AI 结论且不受日期/版本影响"""
+        data = self._load_json(self._manual_file, {})
+        return data if isinstance(data, dict) else {}
+
+    def _manual_verdict(self, text: str):
+        item = self._manual_cache().get(self._text_digest(text))
+        if isinstance(item, dict) and "ok" in item:
+            return bool(item["ok"]), str(item.get("reason") or "")
+        return None
+
+    def _save_manual(self, text: str, ok, reason: str = ""):
+        """ok 为 None 时清除人工标记"""
+        cache = self._manual_cache()
+        digest = self._text_digest(text)
+        if ok is None:
+            if digest not in cache:
+                return False
+            cache.pop(digest, None)
+        else:
+            cache[digest] = {
+                "ok": bool(ok),
+                "reason": reason,
+                "ts": int(datetime.now(TZ8).timestamp()),
+            }
+        self._save_json(self._manual_file, cache)
+        return True
+
     def _review_day(self) -> str:
         """审核参照的发送日期；没算出下次时间就退回今天"""
         cand = self._next_run_dt()
@@ -307,7 +336,10 @@ class CrazyThursdayPlugin(Star):
         )
 
     def _cached_verdict(self, text: str, day: str = None):
-        """返回 (ok, reason)；没有可用缓存（换日期或换口径）时返回 None"""
+        """返回 (ok, reason)；人工标记优先，其次 AI 缓存（换日期或换口径失效）"""
+        manual = self._manual_verdict(text)
+        if manual is not None:
+            return manual
         item = self._review_cache().get(self._text_digest(text))
         if not isinstance(item, dict) or "ok" not in item:
             return None
@@ -336,6 +368,10 @@ class CrazyThursdayPlugin(Star):
         day = day or self._review_day()
         if not text:
             return False, "文案为空"
+        # 人工结论优先于 AI 开关：人工跳过即使在发送时也始终生效
+        manual = self._manual_verdict(text)
+        if manual is not None:
+            return manual
         if not self._filter_enabled():
             return True, ""
         if not force:
@@ -432,6 +468,7 @@ class CrazyThursdayPlugin(Star):
         state.setdefault("last_run", "")
         state.setdefault("sent", [])
         state.setdefault("last_guid", "")
+        state.setdefault("next_guid", "")
         state.setdefault("recent_texts", [])
         state.setdefault("last_fetch", "")
         state.setdefault("last_source", "")
@@ -444,6 +481,8 @@ class CrazyThursdayPlugin(Star):
             sent.append(guid)
             state["sent"] = sent[-500:]
             state["last_guid"] = guid
+            if state.get("next_guid") == guid:
+                state["next_guid"] = ""
         # 记录正文指纹：即使 guid 不同（如转载/重复投稿）也能识别同一条文案
         if text:
             digest = hashlib.md5(text.encode("utf-8")).hexdigest()
@@ -745,8 +784,23 @@ class CrazyThursdayPlugin(Star):
         # 审核按「实际发送当天」判断（定时触发时就是今天），
         # 不能用 _review_day()——那返回的是下一次计划日期，会导致拿错误日期送审
         send_day = datetime.now(TZ8).strftime("%Y-%m-%d")
+        candidates = self._candidates(posts, state)
+        # 指定了「下次发送」时把它排到最前（仍会走审核流程）
+        pinned = state.get("next_guid") or ""
+        if pinned:
+            head = [
+                p for p in self._usable(posts)
+                if p.get("guid") == pinned
+            ]
+            if head:
+                candidates = head + [p for p in candidates if p.get("guid") != pinned]
+            else:
+                logger.warning(
+                    "[%s] 指定的下次发送文案 %s 已不在缓存中，改用默认顺序"
+                    % (PLUGIN_NAME, pinned[:18])
+                )
         # 从最新的开始逐条送 AI 审核，第一条通过的才发送
-        for item in self._candidates(posts, state)[:REVIEW_MAX_CANDIDATES]:
+        for item in candidates[:REVIEW_MAX_CANDIDATES]:
             ok, reason = await self._ai_review(item.get("text", ""), day=send_day)
             if ok:
                 return item.get("text", ""), item.get("guid", ""), source
@@ -942,6 +996,18 @@ class CrazyThursdayPlugin(Star):
         self.context.register_web_api(
             p + "/review", self.api_review, ["POST"], "手动审核缓存文案"
         )
+        self.context.register_web_api(
+            p + "/manual", self.api_manual, ["POST"], "人工审核标记"
+        )
+        self.context.register_web_api(
+            p + "/add_text", self.api_add_text, ["POST"], "手动添加文案"
+        )
+        self.context.register_web_api(
+            p + "/pin", self.api_pin, ["POST"], "指定下次发送文案"
+        )
+        self.context.register_web_api(
+            p + "/delete_text", self.api_delete_text, ["POST"], "删除缓存文案"
+        )
         self.context.register_web_api(p + "/send", self.api_send, ["POST"], "立即发送")
 
     async def api_status(self):
@@ -1090,23 +1156,48 @@ class CrazyThursdayPlugin(Star):
         if not isinstance(posts, list):
             posts = []
         sent = set(state.get("sent", []))
+        review_cache = self._review_cache()
 
         items = []
         for p in posts:
             if not isinstance(p, dict) or not p.get("text"):
                 continue
-            verdict = self._cached_verdict(p["text"])
-            if verdict is None:
+            text = p["text"]
+            digest = self._text_digest(text)
+            manual = self._manual_verdict(text)
+            verdict = self._cached_verdict(text)
+            if manual is not None:
+                review = "pass" if manual[0] else "block"
+                reason, blocked = manual[1], not manual[0]
+            elif verdict is None:
                 review, reason, blocked = "pending", "", False
             elif verdict[0]:
                 review, reason, blocked = "pass", "", False
             else:
                 review, reason, blocked = "block", verdict[1], True
+
+            is_sent = p.get("guid", "") in sent
+            # 已发送的条目不会再次参与发送，展示发送当时留下的 AI 记录，
+            # 避免换到下一个发送日期后因日期不匹配被误标成“未审核”
+            if is_sent and review == "pending":
+                raw = review_cache.get(digest)
+                if (
+                    isinstance(raw, dict)
+                    and "ok" in raw
+                    and raw.get("v") == REVIEW_VERSION
+                ):
+                    review = "pass" if raw.get("ok") else "block"
+                    reason = str(raw.get("reason") or "")
+                    blocked = not raw.get("ok")
+                else:
+                    review = "unknown"
+
             created = p.get("created") or 0
             items.append(
                 {
                     "guid": p.get("guid", ""),
-                    "text": p["text"],
+                    "digest": digest,
+                    "text": text,
                     "created": created,
                     "date": (
                         datetime.fromtimestamp(created, TZ8).strftime("%Y-%m-%d")
@@ -1114,10 +1205,14 @@ class CrazyThursdayPlugin(Star):
                         else ""
                     ),
                     "first_seen": p.get("first_seen") or 0,
-                    "sent": p.get("guid", "") in sent,
+                    "sent": is_sent,
                     "review": review,
+                    "manual": manual is not None,
                     "blocked": blocked,
                     "reason": reason,
+                    "pinned": bool(state.get("next_guid"))
+                    and p.get("guid", "") == state.get("next_guid"),
+                    "manual_added": bool(p.get("manual")),
                 }
             )
 
@@ -1129,10 +1224,52 @@ class CrazyThursdayPlugin(Star):
             "usable": len([i for i in items if not i["blocked"]]),
             "blocked": len([i for i in items if i["blocked"]]),
             "pending": len([i for i in items if i["review"] == "pending"]),
+            "manual_count": len([i for i in items if i["manual"]]),
+            "next_guid": state.get("next_guid", ""),
             "source": state.get("last_source", "缓存"),
             "filter_enabled": self._filter_enabled(),
             "review_day": self._review_day(),
         }
+
+    async def api_manual(self):
+        """人工审核：pass=强制通过、block=强制跳过、clear=撤销人工标记"""
+        body = await request.json(default={})
+        if not isinstance(body, dict):
+            return error_response("请求体格式错误", 400)
+        digest = str(body.get("digest") or "").strip()
+        action = str(body.get("action") or "").strip().lower()
+        if action not in ("pass", "block", "clear"):
+            return error_response("action 只能是 pass / block / clear", 400)
+
+        posts = self._load_json(self._posts_file, [])
+        if not isinstance(posts, list):
+            posts = []
+        text = ""
+        for p in posts:
+            if (
+                isinstance(p, dict)
+                and p.get("text")
+                and self._text_digest(p["text"]) == digest
+            ):
+                text = p["text"]
+                break
+        if not text:
+            return error_response("缓存里找不到这条文案，可能已被刷新", 404)
+
+        if action == "clear":
+            self._save_manual(text, None)
+            logger.info("[%s] 已清除人工审核标记 %s" % (PLUGIN_NAME, digest[:8]))
+        else:
+            ok = action == "pass"
+            self._save_manual(text, ok, "人工放行" if ok else "人工跳过")
+            logger.info(
+                "[%s] 人工审核标记 %s → %s"
+                % (PLUGIN_NAME, digest[:8], "通过" if ok else "跳过")
+            )
+
+        data = self._preview_data()
+        data["manual_action"] = action
+        return json_response(data)
 
     async def api_preview(self):
         """列出缓存里的全部文案（含审核结果），不改动发送状态"""
@@ -1172,6 +1309,141 @@ class CrazyThursdayPlugin(Star):
 
         data = self._preview_data()
         data["reviewed"] = len(todo)
+        return json_response(data)
+
+    async def api_add_text(self):
+        """手动添加一条文案，排到列表最前（最新位置）"""
+        body = await request.json(default={})
+        if not isinstance(body, dict):
+            return error_response("请求体格式错误", 400)
+        text = str(body.get("text") or "").strip()
+        if not text:
+            return error_response("文案不能为空", 400)
+        if len(text) > MAX_TEXT_LEN:
+            return error_response("文案过长（最多 %d 字）" % MAX_TEXT_LEN, 400)
+
+        posts = self._load_json(self._posts_file, [])
+        if not isinstance(posts, list):
+            posts = []
+        for p in posts:
+            if isinstance(p, dict) and (p.get("text") or "").strip() == text:
+                return error_response("这条文案已在缓存中", 400)
+
+        now = int(datetime.now(TZ8).timestamp())
+        guid = "manual:%d" % int(datetime.now(TZ8).timestamp() * 1000)
+        existing = {p.get("guid") for p in posts if isinstance(p, dict)}
+        while guid in existing:
+            guid = "manual:%d" % (int(datetime.now(TZ8).timestamp() * 1000) + random.randint(1, 999))
+
+        post = {
+            "guid": guid,
+            "text": text,
+            "link": "",
+            "created": now,
+            "first_seen": now,
+            "manual": True,
+        }
+        posts.insert(0, post)
+        self._save_json(self._posts_file, posts[:300])
+        logger.info("[%s] 手动添加文案 %s（%d 字）" % (PLUGIN_NAME, guid, len(text)))
+
+        data = self._preview_data()
+        data["added"] = True
+        return json_response(data)
+
+    async def api_pin(self):
+        """指定/取消下次发送的文案；guid 为空表示取消"""
+        body = await request.json(default={})
+        if not isinstance(body, dict):
+            return error_response("请求体格式错误", 400)
+        guid = str(body.get("guid") or "").strip()
+        state = self._state()
+        if guid:
+            posts = self._load_json(self._posts_file, [])
+            if not isinstance(posts, list):
+                posts = []
+            found = any(
+                isinstance(p, dict) and p.get("guid") == guid and p.get("text")
+                for p in posts
+            )
+            if not found:
+                return error_response("缓存里找不到这条文案", 404)
+            state["next_guid"] = guid
+            logger.info("[%s] 已指定下次发送：%s" % (PLUGIN_NAME, guid[:24]))
+        else:
+            state["next_guid"] = ""
+            logger.info("[%s] 已取消指定下次发送" % PLUGIN_NAME)
+        self._save_json(self._state_file, state)
+        data = self._preview_data()
+        data["next_guid"] = state.get("next_guid", "")
+        return json_response(data)
+
+    async def api_delete_text(self):
+        """删除缓存里的一条文案，并清理相关的去重/指定/审核记录"""
+        body = await request.json(default={})
+        if not isinstance(body, dict):
+            return error_response("请求体格式错误", 400)
+        guid = str(body.get("guid") or "").strip()
+        digest = str(body.get("digest") or "").strip()
+        if not guid and not digest:
+            return error_response("缺少要删除的文案标识", 400)
+
+        posts = self._load_json(self._posts_file, [])
+        if not isinstance(posts, list):
+            posts = []
+
+        removed = None
+        kept = []
+        for p in posts:
+            if not isinstance(p, dict):
+                continue
+            match = (guid and p.get("guid") == guid) or (
+                digest and p.get("text") and self._text_digest(p["text"]) == digest
+            )
+            if match and removed is None:
+                removed = p
+                continue
+            kept.append(p)
+
+        if removed is None:
+            return error_response("缓存里找不到这条文案，可能已被删除", 404)
+
+        self._save_json(self._posts_file, kept)
+
+        # 清理 state 中与该条关联的记录
+        state = self._state()
+        changed = False
+        g = removed.get("guid") or ""
+        if g:
+            if g in state.get("sent", []):
+                state["sent"] = [x for x in state["sent"] if x != g]
+                changed = True
+            if state.get("next_guid") == g:
+                state["next_guid"] = ""
+                changed = True
+            if state.get("last_guid") == g:
+                state["last_guid"] = ""
+                changed = True
+        if changed:
+            self._save_json(self._state_file, state)
+
+        # 清理审核缓存与人工标记，避免残留指纹
+        text = removed.get("text") or ""
+        d = ""
+        if text:
+            d = self._text_digest(text)
+            rc = self._review_cache()
+            if d in rc:
+                rc.pop(d, None)
+                self._save_json(self._review_file, rc)
+            mc = self._manual_cache()
+            if d in mc:
+                mc.pop(d, None)
+                self._save_json(self._manual_file, mc)
+
+        logger.info("[%s] 已删除缓存文案 %s" % (PLUGIN_NAME, g[:24] or d[:8]))
+        data = self._preview_data()
+        data["deleted"] = True
         return json_response(data)
 
     async def api_send(self):
